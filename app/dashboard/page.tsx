@@ -27,8 +27,14 @@ export default async function DashboardPage() {
           <Link href="/dashboard/beneficiaries" className="hover:text-gold">
             Beneficiaries
           </Link>
+          <Link href="/dashboard/kpis" className="hover:text-gold">
+            KPIs
+          </Link>
           <Link href="/dashboard/reports" className="hover:text-gold">
             Reports
+          </Link>
+          <Link href="/dashboard/audit" className="hover:text-gold">
+            Audit
           </Link>
           <span className="text-white/60">{ctx.name}</span>
         </div>

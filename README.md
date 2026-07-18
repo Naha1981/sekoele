@@ -64,27 +64,60 @@ set `tenantId` to your seeded demo tenant's id (`lsdp-demo`) and `role` to
 3. **Evolution API**: point your existing instance's webhook at
    `https://your-app.vercel.app/api/webhooks/whatsapp` once Phase 2 lands.
 
-## What's built (Phase 0)
+## What's built
 
-- [x] Multi-tenant schema: tenants, programs, users, beneficiaries,
-      kpi_definitions, kpi_records, transactions, whatsapp_sessions/messages,
-      audit_logs.
-- [x] Auth (Better Auth) with role + tenant scoping enforced server-side via
-      `lib/auth/guard.ts` — every query goes through `requireAuth()` +
-      `requireTenantId()`, no query is ever tenant-unscoped.
-- [x] Program dashboard shell: enrollment stats, transaction totals,
-      geographic distribution.
-- [x] Beneficiary registry: web form + CSV bulk import + list view.
-- [x] Seeded demo tenant ("LSDP Broiler Programme") with 8 weeks of
-      realistic sample data across 12 beneficiaries.
-- [x] Landing one-pager for sharing with contacts.
+**Phase 0**
+- [x] Multi-tenant schema, auth + tenant guard, program dashboard shell,
+      beneficiary registry (form + CSV import), seeded demo tenant, landing
+      page.
 
-## What's next (Phase 1 per plan.md)
+**Phase 1**
+- [x] Configurable KPI framework (define/list KPIs per program).
+- [x] AI donor report generator (`/dashboard/reports`) — every number comes
+      from a SQL aggregate (`lib/queries/reports.ts`); the AI
+      (`lib/ai/narrative.ts`) only drafts the surrounding prose, grounded in
+      that exact JSON, and is instructed never to invent figures. Outputs a
+      formatted `.docx` via `docx` (docx-js).
+- [x] Audit log viewer.
 
-- Configurable KPI framework UI (currently seed-only).
-- AI-drafted donor report generator (PDF/DOCX), every claim traceable to
-  data — this is the feature institutions pay for first.
-- Audit log viewer.
+**Phase 2 (foundation only — not yet a full assistant)**
+- [x] `lib/whatsapp/evolutionClient.ts` — the one module that talks to
+      Evolution API (create instance, set webhook, send text, parse inbound
+      payloads), per your standard wrapper pattern.
+- [x] `app/api/webhooks/evolution/route.ts` — inbound webhook: verifies a
+      shared secret, looks up the beneficiary by WhatsApp number, dedupes,
+      logs every inbound/outbound message for audit, routes to
+      `lib/whatsapp/router.ts`.
+- [x] `lib/whatsapp/router.ts` — rule-based sale/expense logging (no AI,
+      zero hallucination risk) + a tightly-scoped LLM fallback that
+      **refuses and escalates** rather than guessing at agronomy/medical
+      questions, since the real vetted knowledge base isn't wired in yet.
+- [ ] **Not yet built**: the vetted poultry knowledge base (RAG), voice
+      note input, scheduled reminders (APScheduler-equivalent — Vercel has
+      no long-running process, so this needs a cron: Vercel Cron Jobs
+      hitting a `/api/cron/reminders` route, or a scheduled GitHub Action).
+- [ ] WhatsApp self-registration (currently: unknown numbers get a fallback
+      message telling them to contact their field officer).
+
+## Setting up WhatsApp (once you have Evolution API running)
+
+1. Set `EVOLUTION_API_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE_NAME`,
+   `EVOLUTION_WEBHOOK_SECRET` in your env.
+2. One-time setup (run once, e.g. via `npm run db:studio`'s SQL runner or a
+   throwaway script — no admin UI for this yet):
+   ```ts
+   import { createInstance, setWebhook } from "@/lib/whatsapp/evolutionClient";
+   await createInstance();
+   await setWebhook(
+     `https://your-app.vercel.app/api/webhooks/evolution?secret=${process.env.EVOLUTION_WEBHOOK_SECRET}`
+   );
+   ```
+3. Scan the QR from `getQr()` to link the WhatsApp number.
+4. Message the number from a phone whose number matches a seeded
+   beneficiary's `phoneWhatsapp` — try "sold 20 birds for 450" or a
+   Sesotho/English greeting.
+
+## What's next
 
 ## Repo structure
 
